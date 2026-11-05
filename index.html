@@ -3,91 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sant Martí Sightlines</title>
+<link rel="icon" href="data:,">
+<title>Walkability score in Barcelona — time2map</title>
 <meta name="description" content="Walkability of Sant Martí, Barcelona, from 23,574 isovists: greenery, quiet, human scale, street enclosure and water in sight. Set your own weights.">
-<link href="https://api.mapbox.com/mapbox-gl-js/v3.33.0/mapbox-gl.css" rel="stylesheet">
-<script src="https://api.mapbox.com/mapbox-gl-js/v3.33.0/mapbox-gl.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
 <style>
-  :root { --bg: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781; --line: #e1e0d9; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781; --line: #2c2c2a; }
+  :root {
+    --fg: #0a0a0a; --muted: #737373; --track: rgba(10, 10, 10, .1); --fill: #a3a3a3;
+    --glass: rgba(255, 255, 255, .6); --edge: rgba(255, 255, 255, .7);
+    --shadow: 0 10px 30px rgba(0, 0, 0, .12), 0 1px 3px rgba(0, 0, 0, .08);
+    --font: Geist, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  html, body { margin: 0; height: 100%; background: #e9e8e4;
-               font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  html, body { margin: 0; height: 100%; font: 14px/1.4 var(--font); color: var(--fg); }
   #map { position: absolute; inset: 0; }
-  #panel { position: absolute; top: 12px; left: 12px; width: 330px; max-height: calc(100% - 24px); overflow: auto;
-           box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--bg);
-           box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
-  h1 { font-size: 19px; line-height: 1.2; margin: 0 0 6px; }
-  .lede { color: var(--ink2); margin: 0 0 12px; }
-  button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line);
-           border-radius: 6px; padding: 5px 10px; cursor: pointer; }
-  #iso-toggle { width: 100%; padding: 9px; border: 0; font-weight: 600; color: var(--bg); background: var(--ink); }
-  #iso-list { margin: 8px 0 0; padding-left: 22px; }
-  #iso-list li { padding: 2px 0; cursor: pointer; }
-  #iso-list li:hover, #iso-list li:focus { text-decoration: underline; outline: none; }
-  summary { margin: 14px 0 4px; font-weight: 600; cursor: pointer; }
-  .w { display: grid; grid-template-columns: 1fr auto; margin: 10px 0; }
-  .w label { font-weight: 600; }
-  .w output { color: var(--ink2); font-variant-numeric: tabular-nums; }
-  .w small { grid-column: 1 / -1; color: var(--muted); }
-  .w input { grid-column: 1 / -1; width: 100%; margin: 4px 0 0; accent-color: var(--ink2); }
-  .legend { margin-top: 14px; }
-  .legend .bar { display: flex; gap: 2px; height: 12px; }
-  .legend .bar span { flex: 1; }
-  .legend .bar span:first-child { border-radius: 4px 0 0 4px; }
-  .legend .bar span:last-child { border-radius: 0 4px 4px 0; }
-  .legend .ends { display: flex; justify-content: space-between; margin-top: 3px; color: var(--ink2); font-size: 12px; }
-  .muted { color: var(--muted); font-size: 12px; }
-  .about p { margin: 6px 0; color: var(--ink2); }
-  #notice { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #0b0b0b; }
-  .mapboxgl-popup-content { padding: 10px 12px; color: #0b0b0b; font: 13px/1.35 system-ui, -apple-system, sans-serif; }
-  .pop h2 { margin: 0 0 2px; font-size: 14px; }
-  .pop .score { font-size: 26px; font-weight: 700; line-height: 1.1; }
-  .pop .score small { font-size: 13px; font-weight: 400; color: #52514e; }
-  .pop table { border-collapse: collapse; margin-top: 6px; }
-  .pop td { padding: 2px 6px 2px 0; vertical-align: middle; }
-  .pop td:nth-child(2) { color: #52514e; white-space: nowrap; }
-  .pop .meter { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: #e1e0d9; overflow: hidden; }
-  .pop .meter i { display: block; height: 100%; background: #52514e; }
+  .glass { background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow);
+           -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+
+  #panel { position: absolute; top: 16px; left: 16px; width: 272px; box-sizing: border-box; padding: 18px;
+           border-radius: 20px; display: grid; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand img { display: block; height: 22px; }
+  .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -.01em; line-height: 1; }
+  .beta { margin-left: auto; padding: 2px 8px; border: 1px solid rgba(10, 10, 10, .15); border-radius: 999px;
+          font-size: 11px; font-weight: 500; color: var(--muted); cursor: default; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .bar { display: flex; gap: 2px; height: 8px; }
+  .bar span { flex: 1; }
+  .bar span:first-child { border-radius: 4px 0 0 4px; }
+  .bar span:last-child { border-radius: 0 4px 4px 0; }
+  .ends { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+  #weights { display: grid; gap: 14px; }
+  .w { display: grid; grid-template-columns: 1fr auto; row-gap: 8px; }
+  .w label { font-weight: 500; }
+  .w output { color: var(--muted); font-variant-numeric: tabular-nums; }
+  input[type=range] { grid-column: 1 / -1; -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 0;
+    border-radius: 3px; cursor: pointer; background: linear-gradient(to right, var(--fill) var(--p), var(--track) var(--p)); }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; border: 1px solid rgba(10, 10, 10, .2); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+  input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; border: 1px solid rgba(10, 10, 10, .2); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
+
+  .row { display: flex; justify-content: flex-end; margin-top: -8px; }
+  .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
+              background: none; color: var(--muted); cursor: pointer; }
+  .icon-btn:hover { background: var(--track); color: var(--fg); }
+  :is(.icon-btn, input[type=range]):focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 8px; }
+
+  .maplibregl-popup-content { padding: 14px 16px; border-radius: 16px; font: 13px/1.4 var(--font); color: var(--fg);
+    background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+  .maplibregl-popup-tip { display: none; }
+  .maplibregl-popup-close-button { top: 6px; right: 8px; font-size: 18px; color: var(--muted); border-radius: 6px; }
+  .pop h2 { margin: 0 24px 4px 0; font-size: 14px; font-weight: 600; }
+  .pop .score { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .pop .score small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .pop .rank { color: var(--muted); }
+  .pop table { border-collapse: collapse; margin-top: 8px; }
+  .pop td { padding: 3px 10px 3px 0; vertical-align: middle; }
+  .pop td:nth-child(2) { color: var(--muted); white-space: nowrap; }
+  .pop .meter { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  .pop .meter i { display: block; height: 100%; background: var(--fill); }
+
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { background: var(--glass); border: 1px solid var(--edge);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border-radius: 12px; font: 11px/1.5 var(--font); }
+  .logo { position: absolute; left: 16px; bottom: 16px; z-index: 2; }
+  .logo img { display: block; height: 24px; }
+  #notice { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
+
   @media (max-width: 600px) {
-    #panel { top: auto; right: 12px; bottom: 32px; width: auto; max-height: 46%; }
+    #panel { top: auto; left: 12px; right: 12px; bottom: 48px; width: auto; padding: 16px; gap: 12px; }
+    .logo { left: 12px; bottom: auto; top: 12px; }
   }
 </style>
 </head>
 <body>
 <div id="map"></div>
-<aside id="panel">
-  <h1>What you see while walking</h1>
-  <p class="lede">Sant Martí, Barcelona. Every 20&nbsp;m of sidewalk is scored by what a walker sees around them:
-    trees, noise, building scale, street enclosure and water.</p>
-  <button id="iso-toggle" aria-pressed="false">Show 10 isovists</button>
-  <ol id="iso-list" hidden></ol>
-  <div class="legend" aria-label="Legend">
+<a class="logo" href="https://www.maptiler.com" target="_blank" rel="noopener"><img src="https://api.maptiler.com/resources/logo.svg" alt="MapTiler logo"></a>
+<aside id="panel" class="glass">
+  <header class="brand">
+    <a href="https://time2map.com" target="_blank" rel="noopener" title="Visit time2map.com"><img src="time2map-logo.svg" alt="time2map"></a>
+    <h1>Walkability<span class="sr-only"> score in Barcelona</span></h1>
+    <span class="beta" title="Sant Martí only for now">beta</span>
+  </header>
+  <div role="img" aria-label="Colour scale from worse (red) through yellow to better (blue)">
     <div class="bar" id="legend-bar"></div>
     <div class="ends"><span>worse</span><span>better</span></div>
-    <div class="muted">Each colour is a ninth of all street segments under your weights.</div>
   </div>
-  <details open>
-    <summary>Weights</summary>
-    <div id="weights"></div>
-    <button id="reset">Reset</button>
-  </details>
-  <details class="about">
-    <summary>How it works</summary>
-    <p>An <b>isovist</b> is everything visible from one spot. From 23,574 observers on the pedestrian network we cast
-      720 rays over a 1&nbsp;m LiDAR surface: buildings stop a ray, park groves stop it after 10&nbsp;m of foliage,
-      street trees and water do not.</p>
-    <p><b>Greenery</b>: tree canopy (+&nbsp;half of lawns) in the view, 110&nbsp;m. <b>Quiet</b>: Lden 2022, official
-      noise map. <b>Human scale</b>: penalty for buildings over 30&nbsp;m within 50&nbsp;m (zero at 60&nbsp;m).
-      <b>Enclosure</b>: street height-to-width ratio. <b>Water view</b>: share of directions with water within 300&nbsp;m.
-      Greenery, quiet and enclosure are percentiles within Sant Martí.</p>
-    <p>Default weights follow a 2021 survey of walkers (greenery 8.6, noise 8.0, tall buildings 7.3, openness 4.9 of
-      10) plus 15&nbsp;% for water.</p>
-    <p class="muted">Data: ICGC LiDAR 2021–23 (CC BY 4.0), Ajuntament de Barcelona noise map 2022 (CC BY 4.0),
-      © OpenStreetMap contributors (ODbL).</p>
-  </details>
+  <div id="weights"></div>
+  <div class="row">
+    <button id="reset" class="icon-btn" aria-label="Reset weights" title="Reset weights">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+    </button>
+  </div>
 </aside>
 <script src="app.js"></script>
 </body>
