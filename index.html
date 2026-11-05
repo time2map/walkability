@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sant Martí Sightlines</title>
+<meta name="description" content="Walkability of Sant Martí, Barcelona, from 23,574 isovists: greenery, quiet, human scale, street enclosure and water in sight. Set your own weights.">
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.33.0/mapbox-gl.css" rel="stylesheet">
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.33.0/mapbox-gl.js"></script>
+<script src="config.js"></script>
+<style>
+  :root { --bg: #fcfcfb; --ink: #0b0b0b; --ink2: #52514e; --muted: #898781; --line: #e1e0d9; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #1a1a19; --ink: #f0efec; --ink2: #c3c2b7; --muted: #898781; --line: #2c2c2a; }
+  }
+  html, body { margin: 0; height: 100%; background: #e9e8e4;
+               font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+  #map { position: absolute; inset: 0; }
+  #panel { position: absolute; top: 12px; left: 12px; width: 330px; max-height: calc(100% - 24px); overflow: auto;
+           box-sizing: border-box; padding: 14px 16px; border-radius: 10px; background: var(--bg);
+           box-shadow: 0 2px 14px rgba(0, 0, 0, .18); }
+  h1 { font-size: 19px; line-height: 1.2; margin: 0 0 6px; }
+  .lede { color: var(--ink2); margin: 0 0 12px; }
+  button { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line);
+           border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+  #iso-toggle { width: 100%; padding: 9px; border: 0; font-weight: 600; color: var(--bg); background: var(--ink); }
+  #iso-list { margin: 8px 0 0; padding-left: 22px; }
+  #iso-list li { padding: 2px 0; cursor: pointer; }
+  #iso-list li:hover, #iso-list li:focus { text-decoration: underline; outline: none; }
+  summary { margin: 14px 0 4px; font-weight: 600; cursor: pointer; }
+  .w { display: grid; grid-template-columns: 1fr auto; margin: 10px 0; }
+  .w label { font-weight: 600; }
+  .w output { color: var(--ink2); font-variant-numeric: tabular-nums; }
+  .w small { grid-column: 1 / -1; color: var(--muted); }
+  .w input { grid-column: 1 / -1; width: 100%; margin: 4px 0 0; accent-color: var(--ink2); }
+  .legend { margin-top: 14px; }
+  .legend .bar { display: flex; gap: 2px; height: 12px; }
+  .legend .bar span { flex: 1; }
+  .legend .bar span:first-child { border-radius: 4px 0 0 4px; }
+  .legend .bar span:last-child { border-radius: 0 4px 4px 0; }
+  .legend .ends { display: flex; justify-content: space-between; margin-top: 3px; color: var(--ink2); font-size: 12px; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .about p { margin: 6px 0; color: var(--ink2); }
+  #notice { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: #0b0b0b; }
+  .mapboxgl-popup-content { padding: 10px 12px; color: #0b0b0b; font: 13px/1.35 system-ui, -apple-system, sans-serif; }
+  .pop h2 { margin: 0 0 2px; font-size: 14px; }
+  .pop .score { font-size: 26px; font-weight: 700; line-height: 1.1; }
+  .pop .score small { font-size: 13px; font-weight: 400; color: #52514e; }
+  .pop table { border-collapse: collapse; margin-top: 6px; }
+  .pop td { padding: 2px 6px 2px 0; vertical-align: middle; }
+  .pop td:nth-child(2) { color: #52514e; white-space: nowrap; }
+  .pop .meter { display: inline-block; width: 56px; height: 6px; border-radius: 3px; background: #e1e0d9; overflow: hidden; }
+  .pop .meter i { display: block; height: 100%; background: #52514e; }
+  @media (max-width: 600px) {
+    #panel { top: auto; right: 12px; bottom: 32px; width: auto; max-height: 46%; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <h1>What you see while walking</h1>
+  <p class="lede">Sant Martí, Barcelona. Every 20&nbsp;m of sidewalk is scored by what a walker sees around them:
+    trees, noise, building scale, street enclosure and water.</p>
+  <button id="iso-toggle" aria-pressed="false">Show 10 isovists</button>
+  <ol id="iso-list" hidden></ol>
+  <div class="legend" aria-label="Legend">
+    <div class="bar" id="legend-bar"></div>
+    <div class="ends"><span>worse</span><span>better</span></div>
+    <div class="muted">Each colour is a ninth of all street segments under your weights.</div>
+  </div>
+  <details open>
+    <summary>Weights</summary>
+    <div id="weights"></div>
+    <button id="reset">Reset</button>
+  </details>
+  <details class="about">
+    <summary>How it works</summary>
+    <p>An <b>isovist</b> is everything visible from one spot. From 23,574 observers on the pedestrian network we cast
+      720 rays over a 1&nbsp;m LiDAR surface: buildings stop a ray, park groves stop it after 10&nbsp;m of foliage,
+      street trees and water do not.</p>
+    <p><b>Greenery</b>: tree canopy (+&nbsp;half of lawns) in the view, 110&nbsp;m. <b>Quiet</b>: Lden 2022, official
+      noise map. <b>Human scale</b>: penalty for buildings over 30&nbsp;m within 50&nbsp;m (zero at 60&nbsp;m).
+      <b>Enclosure</b>: street height-to-width ratio. <b>Water view</b>: share of directions with water within 300&nbsp;m.
+      Greenery, quiet and enclosure are percentiles within Sant Martí.</p>
+    <p>Default weights follow a 2021 survey of walkers (greenery 8.6, noise 8.0, tall buildings 7.3, openness 4.9 of
+      10) plus 15&nbsp;% for water.</p>
+    <p class="muted">Data: ICGC LiDAR 2021–23 (CC BY 4.0), Ajuntament de Barcelona noise map 2022 (CC BY 4.0),
+      © OpenStreetMap contributors (ODbL).</p>
+  </details>
+</aside>
+<script src="app.js"></script>
+</body>
+</html>
