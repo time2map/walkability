@@ -1,75 +1,36 @@
-# Sant Martí Sightlines
+# Walkability score in Barcelona
 
-A static web map of walkability in Sant Martí (Barcelona), scored from **23,574 isovists**, the area a walker can see
-from each spot. You can change the weights in the browser. There is no server: the site runs on GitHub Pages.
+**https://walkability.time2map.com** (beta: Sant Martí only)
 
-Hover a street (tap on a phone) to see its isovist. It is cast live in the browser, with the same rays and rules as
-the processing, over a 1 m grid of what stops the eye (`data/sight.bin.gz`, 0.8 MB).
+This map scores how pleasant a street is to walk, based on what a walker can see from it. Every 20 m piece of the
+pedestrian network gets a score from 0 to 100. You can change the weights. Hover a street to see its isovist, the
+area visible from that spot.
+
+## Parameters
+
+| Parameter | What it means | How it is measured |
+|---|---|---|
+| **Greenery** | How much of the view is green | Share of the visible area under tree canopy, from LiDAR. OSM lawns count half. |
+| **Quiet** | How far the street is from traffic noise | Lden 2022 from the official noise map of Barcelona. Lower is better. |
+| **Human scale** | No towers looming over you | Height of the tallest buildings within 50 m (p90). Up to 30 m is fine; from 60 m the score is 0. |
+| **Enclosure** | Whether the street feels like an outdoor room | Wall height ÷ street width (H/W). Walls are buildings or dense trees. |
+| **Water view** | Sea or a lake in sight | Share of directions with water visible within 300 m. 25 % gives the full score. |
 
 ## Method
 
-The observers are placed every 20 m along the OSM pedestrian network: sidewalks, pedestrian streets and paths.
-From each observer, 720 rays are cast over a 1 m LiDAR surface model. What stops a ray:
+From each observer, 720 rays are cast over a 1 m LiDAR surface model, out to 110 m. Buildings stop a ray, and dense
+park groves stop it after 10 m of foliage. Street trees and water do not stop it, because at eye level you look
+under the crowns.
 
-- buildings stop it;
-- park groves (dense canopy) stop it after 10 m of foliage;
-- street trees do not stop it, because at eye level you look under the crowns;
-- water does not stop it.
-
-| Component | Measure | Score |
-|---|---|---|
-| Greenery | Share of the visible area (radius 110 m) under tree canopy, plus half of lawns | Percentile in the district |
-| Quiet | Lden 2022 from the official strategic noise map | Percentile in the district |
-| Human scale | p90 height of the buildings within 50 m | 1 up to 30 m, 0 from 60 m |
-| Enclosure | Street height-to-width ratio from rays across the street | Percentile in the district |
-| Water view | Share of directions with water in sight within 300 m | Full score at 25 % |
-
-The index is the weighted mean of the component scores. The map colours it by quintiles of all segments under
-the current weights (ColorBrewer RdYlBu, 5 classes).
-
-The default weights come from a 2021 survey of walkers in St Petersburg, which rated importance from 1 to 10:
-greenery 8.6, traffic noise 8.0, tall buildings 7.3, large open spaces 4.9. Water gets the remaining 15 %.
-
-## Data and licences
-
-- LiDAR surface and terrain models 2021–2023, 1 m: Institut Cartogràfic i Geològic de Catalunya (CC BY 4.0)
-- Mapa estratègic de soroll 2022, Lden, all sources: Ajuntament de Barcelona, Open Data BCN (CC BY 4.0)
-- Buildings, pedestrian network, parks, lawns and water: © OpenStreetMap contributors (ODbL)
-- Basemap: MapTiler Streets light (© MapTiler © OpenStreetMap contributors), rendered with MapLibre GL JS.
-  To compare other MapTiler styles, add `?style=backdrop` (or `streets-v2`, `dataviz`, …) to the URL.
-
-## MapTiler key
-
-The key never goes into git. The browser reads it from `config.js`, and that file is generated from the key:
-
-- Locally, from `.env` (`MAPTILER_KEY=...`) by `./serve.sh`.
-- On GitHub Pages, from the repository secret `MAPTILER_KEY` by `.github/workflows/pages.yml`.
-
-The key still ends up public in the deployed page, as any web-map key does. To limit who can use it, restrict it in
-MapTiler Cloud → API keys → Allowed HTTP origins. Allow `walkability.time2map.com` and `localhost`.
-
-## Publish on GitHub Pages
-
-Live at https://walkability.time2map.com. Every push to `main` deploys the site.
-
-1. In Settings → Secrets and variables → Actions, add the repository secret `MAPTILER_KEY`.
-2. In Settings → Pages, set Source to **GitHub Actions**. Set Custom domain to `walkability.time2map.com`. When the
-   certificate is issued, tick Enforce HTTPS. A deploy from Actions takes the domain from these settings, so the
-   repository needs no CNAME file.
-3. In DNS for `time2map.com`, add the record `CNAME walkability → time2map.github.io`.
-
-## Local preview
+Each parameter becomes a score from 0 to 1. Greenery, quiet and enclosure are percentiles within the district.
+Human scale and water view use the thresholds in the table. Then:
 
 ```
-./serve.sh                       # then open http://localhost:8000
+score = 0.25 × greenery + 0.24 × quiet + 0.21 × human scale + 0.15 × enclosure + 0.15 × water view
 ```
 
-## Updating the data
+## Data
 
-`data/` is generated by the processing scripts in the parent project (`../barcelona`):
-
-```
-./download.sh                    # LiDAR window, noise raster, OSM
-uv run pipeline.py               # isovists + components -> GeoPackage for QGIS
-uv run export_web.py             # -> data/segments.geojson, data/sight.*
-```
+- LiDAR surface and terrain models 2021–2023: © ICGC (CC BY 4.0)
+- Noise map 2022: © Ajuntament de Barcelona (CC BY 4.0)
+- Streets, buildings and parks: © OpenStreetMap contributors (ODbL)
