@@ -12,6 +12,8 @@
 <link href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css" rel="stylesheet">
 <script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <script src="config.js"></script>
+<!-- Cookie banner and analytics shared with time2map.com; analytics load only after "Accept". -->
+<script src="https://time2map.com/embed/consent.js" async data-position="right"></script>
 <style>
   :root {
     --fg: #0a0a0a; --muted: #737373; --track: rgba(10, 10, 10, .1); --fill: #a3a3a3;
@@ -50,7 +52,9 @@
     background: #fff; border: 1px solid rgba(10, 10, 10, .2); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
 
   .row { display: flex; align-items: center; justify-content: space-between; margin-top: -8px; }
+  .legal-links { display: flex; align-items: center; gap: 12px; }
   .legal { font-size: 12px; color: var(--muted); text-decoration: none; }
+  button.legal { padding: 0; border: 0; background: none; font-family: inherit; line-height: inherit; cursor: pointer; }
   .legal:hover { color: var(--fg); text-decoration: underline; }
   .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
               background: none; color: var(--muted); cursor: pointer; }
@@ -77,10 +81,14 @@
   .logo { position: absolute; left: 16px; bottom: 16px; z-index: 2; }
   .logo img { display: block; height: 24px; }
   #notice { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; }
+  /* Cookie banner (time2map.com/embed/consent.js): bottom right, above the map attribution. */
+  body > .consent-banner.is-embed { bottom: 52px; }
 
   @media (max-width: 600px) {
     #panel { top: auto; left: 12px; right: 12px; bottom: 48px; width: auto; padding: 16px; gap: 12px; }
     .logo { left: 12px; bottom: auto; top: 12px; }
+    /* The panel takes the bottom of a phone screen, so the banner goes to the top, under the MapTiler logo. */
+    body > .consent-banner.is-embed { top: 48px; bottom: auto; }
   }
 </style>
 </head>
@@ -99,7 +107,10 @@
   </div>
   <div id="weights"></div>
   <div class="row">
-    <a class="legal" href="https://time2map.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy ↗︎</a>
+    <span class="legal-links">
+      <a class="legal" href="https://time2map.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy ↗︎</a>
+      <button type="button" class="legal" data-consent-open>Cookie settings</button>
+    </span>
     <button id="reset" class="icon-btn" aria-label="Reset weights" title="Reset weights">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
            stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
