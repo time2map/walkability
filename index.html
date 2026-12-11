@@ -49,11 +49,13 @@
   input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%;
     background: #fff; border: 1px solid rgba(10, 10, 10, .2); box-shadow: 0 1px 3px rgba(0, 0, 0, .2); }
 
-  .row { display: flex; justify-content: flex-end; margin-top: -8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-top: -8px; }
+  .legal { font-size: 12px; color: var(--muted); text-decoration: none; }
+  .legal:hover { color: var(--fg); text-decoration: underline; }
   .icon-btn { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 8px;
               background: none; color: var(--muted); cursor: pointer; }
   .icon-btn:hover { background: var(--track); color: var(--fg); }
-  :is(.icon-btn, input[type=range]):focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 8px; }
+  :is(.icon-btn, .legal, input[type=range]):focus-visible { outline: 2px solid var(--fg); outline-offset: 3px; border-radius: 8px; }
 
   .maplibregl-popup-content { padding: 14px 16px; border-radius: 16px; font: 13px/1.4 var(--font); color: var(--fg);
     background: var(--glass); border: 1px solid var(--edge); box-shadow: var(--shadow);
@@ -97,6 +99,7 @@
   </div>
   <div id="weights"></div>
   <div class="row">
+    <a class="legal" href="https://time2map.com/privacy-policy" target="_blank" rel="noopener">Privacy Policy ↗︎</a>
     <button id="reset" class="icon-btn" aria-label="Reset weights" title="Reset weights">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
            stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
